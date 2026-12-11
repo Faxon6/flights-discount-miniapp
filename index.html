@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Отслеживание цен на билеты</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--tg-theme-bg-color, #fff);
+      color: var(--tg-theme-text-color, #18181b);
+      padding: 12px;
+      padding-bottom: 120px;
+    }
+    h1 { font-size: 20px; margin-bottom: 4px; }
+    .sub { opacity: .6; font-size: 13px; margin-bottom: 14px; }
+    .section-title { font-size: 12px; text-transform: uppercase; opacity: .55; margin: 16px 0 8px; letter-spacing: .4px; }
+    .card {
+      background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform .05s;
+    }
+    .card:active { transform: scale(.98); }
+    .card .route { font-size: 16px; font-weight: 600; }
+    .card .meta { opacity: .55; font-size: 12px; margin-top: 3px; }
+    .route-code { color: var(--tg-theme-accent-text-color, #0f62fe); font-weight: 700; }
+    .check { opacity: 0; font-size: 20px; color: #3ba55d; }
+    .card.selected { outline: 2px solid var(--tg-theme-accent-text-color, #0f62fe); }
+    .card.selected .check { opacity: 1; }
+
+    .panel {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--tg-theme-bg-color, #fff);
+      border-top: 1px solid rgba(127,127,127,.2);
+      padding: 12px;
+    }
+    .field { display: flex; gap: 8px; margin-bottom: 8px; }
+    .field input {
+      flex: 1;
+      background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      border: 1px solid transparent;
+      color: var(--tg-theme-text-color, #18181b);
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+    .field input:focus { outline: 2px solid var(--tg-theme-accent-text-color, #0f62fe); }
+    #btn {
+      background: var(--tg-theme-button-color, #0f62fe);
+      color: var(--tg-theme-button-text-color, #fff);
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+    #btn:disabled { opacity: .5; cursor: not-allowed; }
+    .err { color: #e5484d; font-size: 12px; padding: 6px 2px; display: none; }
+  </style>
+</head>
+<body>
+  <h1>Отслеживание цен на билеты</h1>
+  <div class="sub">Выберите направление — бот будет предупреждать об изменении цены</div>
+
+  <div class="section-title">Популярные направления</div>
+  <div id="popular"></div>
+
+  <div class="panel">
+    <div id="customFields" style="display:none">
+      <div class="field">
+        <input id="origin" placeholder="Откуда (LED)" maxlength="3" autocomplete="off">
+        <input id="dest" placeholder="Куда (MOW)" maxlength="3" autocomplete="off">
+      </div>
+      <div class="field">
+        <input id="date" placeholder="Месяц (2026-02)" maxlength="10" autocomplete="off">
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+    <button id="btn" disabled>Отслеживать</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+
+    const POPULAR = [
+      { origin: "LED", destination: "MOW", label: "Санкт-Петербург → Москва" },
+      { origin: "MOW", destination: "LED", label: "Москва → Санкт-Петербург" },
+      { origin: "LED", destination: "AER", label: "Санкт-Петербург → Сочи" },
+      { origin: "MOW", destination: "AER", label: "Москва → Сочи" },
+      { origin: "LED", destination: "KRR", label: "Санкт-Петербург → Краснодар" },
+      { origin: "MOW", destination: "SIP", label: "Москва → Симферополь" },
+      { origin: "MOW", destination: "BAX", label: "Москва → Барнаул" },
+      { origin: "LED", destination: "KZN", label: "Санкт-Петербург → Казань" },
+      { origin: "MOW", destination: "KZN", label: "Москва → Казань" },
+    ];
+
+    const customCard = document.createElement('div');
+    // Кнопка "свой маршрут" встраивается в список
+    const popularEl = document.getElementById('popular');
+    let selectedIdx = null;
+    let containers = [];
+
+    const btn = document.getElementById('btn');
+    const customFields = document.getElementById('customFields');
+    const err = document.getElementById('err');
+
+    function clearSelection() {
+      selectedIdx = null;
+      document.querySelectorAll('#popular .card').forEach(c => c.classList.remove('selected'));
+      customCard.classList.remove('selected');
+    }
+
+    function renderPopular() {
+      popularEl.innerHTML = '';
+      POPULAR.forEach((p, i) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div>
+            <div class="route"><span class="route-code">${p.origin}</span> → <span class="route-code">${p.destination}</span></div>
+            <div class="meta">${p.label}</div>
+          </div>
+          <div class="check">✓</div>
+        `;
+        card.addEventListener('click', () => {
+          clearSelection();
+          selectedIdx = i;
+          card.classList.add('selected');
+          customFields.style.display = 'none';
+          btn.disabled = false;
+        });
+        popularEl.appendChild(card);
+      });
+      // карточка "свой маршрут"
+      customCard.className = 'card';
+      customCard.innerHTML = `
+        <div>
+          <div class="route">Указать свой маршрут</div>
+          <div class="meta">Введите коды городов и месяц</div>
+        </div>
+        <div class="check">›</div>`;
+      customCard.addEventListener('click', () => {
+        clearSelection();
+        customCard.classList.add('selected');
+        customFields.style.display = 'block';
+        btn.disabled = false;
+      });
+      popularEl.appendChild(customCard);
+    }
+
+    function validateCustom() {
+      if (customFields.style.display === 'none') return true;
+      const o = document.getElementById('origin').value.trim().toUpperCase();
+      const d = document.getElementById('dest').value.trim().toUpperCase();
+      const dt = document.getElementById('date').value.trim();
+      const okCode = (s) => /^[A-Z]{3}$/.test(s);
+      const okDate = (s) => /^\d{4}-\d{2}(-\d{2})?$/.test(s);
+      if (!okCode(o) || !okCode(d) || (dt && !okDate(dt))) {
+        err.textContent = 'Введите 3-буквенные коды городов (например LED, MOW) и дату в формате ГГГГ-ММ.';
+        err.style.display = 'block';
+        btn.disabled = true;
+        return false;
+      }
+      err.style.display = 'none';
+      btn.disabled = false;
+      return true;
+    }
+    ['origin','dest','date'].forEach(id => document.getElementById(id).addEventListener('input', validateCustom));
+
+    btn.addEventListener('click', () => {
+      let payload;
+      if (customFields.style.display !== 'none') {
+        if (!validateCustom()) return;
+        payload = {
+          origin: document.getElementById('origin').value.trim().toUpperCase(),
+          destination: document.getElementById('dest').value.trim().toUpperCase(),
+          departure: document.getElementById('date').value.trim() || null,
+        };
+      } else if (selectedIdx !== null) {
+        const p = POPULAR[selectedIdx];
+        payload = { origin: p.origin, destination: p.destination, departure: null };
+      } else {
+        return;
+      }
+      if (tg) {
+        tg.HapticFeedback?.notificationOccurred('success');
+        tg.sendData(JSON.stringify(payload));
+      } else {
+        alert('Это мини-приложение должно открываться через Telegram. Данные: ' + JSON.stringify(payload));
+      }
+    });
+
+    tg?.ready();
+    renderPopular();
+    validateCustom();
+  </script>
+</body>
+</html>
