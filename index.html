@@ -7,116 +7,264 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root { color-scheme: light dark; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--tg-theme-bg-color, #fff);
-      color: var(--tg-theme-text-color, #18181b);
-      padding: 12px;
-      padding-bottom: 150px;
+      color: var(--tg-theme-text-color, #fff);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
     }
-    h1 { font-size: 20px; margin-bottom: 4px; }
-    .sub { opacity: .6; font-size: 13px; margin-bottom: 14px; }
-    .section-title { font-size: 12px; text-transform: uppercase; opacity: .55; margin: 16px 0 8px; letter-spacing: .4px; }
-    .card {
-      background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+    /* Liquid glass фон: градиентные цветовые пятна */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(88,101,242,.55), transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(56,189,248,.45), transparent 42%),
+        radial-gradient(circle at 70% 85%, rgba(168,85,247,.45), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(236,72,153,.4), transparent 42%);
+      filter: blur(10px);
+      animation: drift 18s ease-in-out infinite alternate;
+      transform: scale(1.3);
+    }
+    @keyframes drift {
+      0% { filter: blur(10px) hue-rotate(0deg); }
+      100% { filter: blur(14px) hue-rotate(20deg); }
+    }
+    .bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(127,127,127,.06);
+      backdrop-filter: blur(30px);
+    }
+
+    .glass {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.28);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.18);
+    }
+
+    .wrap {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 16px 160px;
+    }
+    h1 { font-size: 22px; margin-bottom: 4px; font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,.2); }
+    .sub { opacity: .8; font-size: 13px; margin-bottom: 18px; }
+    .section-title { font-size: 12px; text-transform: uppercase; opacity: .7; margin: 18px 0 8px; letter-spacing: .5px; }
+
+    /* Переключатель "код / название" */
+    .switch {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+    .switch .opt {
+      flex: 1;
+      text-align: center;
+      padding: 9px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--tg-theme-text-color, #fff);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .switch .opt.active {
+      background: rgba(255,255,255,.25);
+      border-color: rgba(255,255,255,.4);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.3);
+    }
+
+    .field { display: flex; gap: 10px; margin-bottom: 10px; }
+    .input-wrap { position: relative; flex: 1; }
+    .input-wrap input {
+      width: 100%;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.28);
+      color: var(--tg-theme-text-color, #fff);
       border-radius: 14px;
       padding: 14px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      transition: transform .05s;
-    }
-    .card:active { transform: scale(.98); }
-    .card .main { font-size: 16px; font-weight: 600; }
-    .card .meta { opacity: .55; font-size: 12px; margin-top: 3px; }
-    .route-code { color: var(--tg-theme-accent-text-color, #0f62fe); font-weight: 700; }
-    .check { opacity: 0; font-size: 20px; color: #3ba55d; }
-    .card.selected { outline: 2px solid var(--tg-theme-accent-text-color, #0f62fe); }
-    .card.selected .check { opacity: 1; }
-
-    .selected-line {
-      background: var(--tg-theme-secondary-bg-color, #f4f4f5);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .selected-line .route { font-weight: 700; font-size: 15px; }
-    .selected-line button {
-      background: transparent;
-      border: 1px solid currentColor;
-      color: var(--tg-theme-accent-text-color, #0f62fe);
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    .field { display: flex; gap: 8px; margin-bottom: 8px; }
-    .field input {
-      flex: 1;
-      background: var(--tg-theme-secondary-bg-color, #f4f4f5);
-      border: 1px solid transparent;
-      color: var(--tg-theme-text-color, #18181b);
-      border-radius: 12px;
-      padding: 13px;
       font-size: 15px;
+      outline: none;
       text-transform: uppercase;
+      backdrop-filter: blur(10px);
     }
-    .field input:focus { outline: 2px solid var(--tg-theme-accent-text-color, #0f62fe); }
+    .input-wrap input::placeholder { color: var(--tg-theme-text-color, #fff); opacity: .6; text-transform: none; }
+    .input-wrap input:focus { border-color: rgba(255,255,255,.6); box-shadow: 0 0 0 3px rgba(255,255,255,.15); }
+    .sugg {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0; right: 0;
+      z-index: 20;
+      max-height: 180px;
+      overflow: auto;
+      background: rgba(30,30,40,.75);
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 12px;
+      backdrop-filter: blur(18px);
+      display: none;
+    }
+    .sugg.visible { display: block; }
+    .sugg-item {
+      padding: 11px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .sugg-item:last-child { border-bottom: none; }
+    .sugg-item.active { background: rgba(255,255,255,.18); }
+    .sugg-item .iata { color: #bdd; font-weight: 700; margin-left: 8px; font-size: 12px; }
+
+    .err { color: #ff6b81; font-size: 13px; padding: 6px 2px; display: none; text-shadow: 0 1px 4px rgba(0,0,0,.3); }
+
+    /* Календарь */
+    #calHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    #calTitle { font-size: 16px; font-weight: 700; }
+    .cal-nav {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 15px;
+    }
+    .cal-nav button, .cal-nav select {
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+      color: var(--tg-theme-text-color, #fff);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 12px;
+      opacity: .75;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      padding: 4px;
+    }
+    .day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 14px;
+      cursor: pointer;
+      background: rgba(255,255,255,.1);
+      border: 1px solid transparent;
+      color: var(--tg-theme-text-color, #fff);
+    }
+    .day:active { transform: scale(.92); }
+    .day.inactive { opacity: .25; cursor: default; }
+    .day.today { border-color: rgba(255,255,255,.5); }
+    .day.selected { background: rgba(255,255,255,.35); border-color: #fff; font-weight: 700; }
+
+    .selected-line { padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .selected-line .route { font-weight: 700; font-size: 15px; }
+    .selected-line .meta { opacity: .75; font-size: 12px; margin-top: 2px; }
+    .selected-line button { background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.4); color: var(--tg-theme-text-color, #fff); border-radius: 10px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
 
     .panel {
       position: fixed;
       bottom: 0; left: 0; right: 0;
-      background: var(--tg-theme-bg-color, #fff);
-      border-top: 1px solid rgba(127,127,127,.2);
-      padding: 12px;
+      padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
+      background: rgba(20,22,35,.5);
+      backdrop-filter: blur(24px) saturate(160%);
+      border-top: 1px solid rgba(255,255,255,.25);
+      z-index: 30;
     }
     #btn {
-      background: var(--tg-theme-button-color, #0f62fe);
-      color: var(--tg-theme-button-text-color, #fff);
-      border: none;
-      border-radius: 12px;
-      padding: 14px;
+      background: linear-gradient(135deg, rgba(88,101,242,.9), rgba(56,189,248,.9));
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 14px;
+      padding: 15px;
       font-size: 16px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       width: 100%;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 24px rgba(0,0,0,.3);
     }
     #btn:disabled { opacity: .5; cursor: not-allowed; }
-    .err { color: #e5484d; font-size: 12px; padding: 6px 2px; display: none; }
   </style>
 </head>
 <body>
-<!-- Шаг 1 -->
-  <div id="step1">
+  <div class="bg"></div>
+
+  <div id="step1" class="wrap">
     <h1>Отслеживание цен на билеты</h1>
-    <div class="sub">Шаг 1 из 2 — введите направление</div>
-    <div class="field">
-      <input id="origin" placeholder="Откуда (LED)" maxlength="3" autocomplete="off">
-      <input id="dest" placeholder="Куда (MOW)" maxlength="3" autocomplete="off">
+    <div class="sub">Шаг 1 из 2 — укажите направление</div>
+
+    <div class="switch glass">
+      <div class="opt active" id="optCode">По коду</div>
+      <div class="opt" id="optName">По названию</div>
     </div>
+
+    <div class="field">
+      <div class="input-wrap">
+        <input id="origin" placeholder="Откуда" autocomplete="off" readonly>
+        <div class="sugg" id="suggOrigin"></div>
+      </div>
+      <div class="input-wrap">
+        <input id="dest" placeholder="Куда" autocomplete="off" readonly>
+        <div class="sugg" id="suggDest"></div>
+      </div>
+    </div>
+
     <div class="err" id="err"></div>
   </div>
 
-  <!-- Шаг 2 -->
-  <div id="step2" style="display:none">
-    <h1>Отслеживание цен на билеты</h1>
-    <div class="sub">Шаг 2 из 2 — выберите дату вылета</div>
-    <div class="selected-line">
+  <div id="step2" class="wrap" style="display:none">
+    <h1>Дата вылета</h1>
+    <div class="sub">Шаг 2 из 2 — выберите дату</div>
+
+    <div class="selected-line glass">
       <div>
         <div class="route" id="routeLine"></div>
         <div class="meta" id="routeMeta"></div>
       </div>
       <button id="btnChange">Изменить</button>
     </div>
-    <div class="section-title">Дата вылета</div>
-    <div id="months"></div>
+
+    <div id="calHeader" class="glass">
+      <div id="calTitle">Год</div>
+      <div class="cal-nav">
+        <button id="prevYear">‹</button>
+        <select id="yearSelect"></select>
+        <button id="nextYear">›</button>
+      </div>
+    </div>
+    <div class="glass" style="padding:8px">
+      <div id="monthTabs" style="display:flex; gap:4px; overflow-x:auto; padding:6px; margin-bottom:8px"></div>
+      <div class="weekdays" id="weekdays"></div>
+      <div class="grid" id="grid"></div>
+    </div>
   </div>
 
   <div class="panel">
@@ -125,11 +273,44 @@
 
   <script>
     const tg = window.Telegram?.WebApp;
+    tg?.expand?.();
+    tg?.setHeaderColor?.('#1c1f2e');
+    tg?.setBackgroundColor?.('#1c1f2e');
+
+    // Словарь городов: название (и вариации) → IATA
+    const CITIES = {
+      "Москва": ["MOW"], "Санкт-Петербург": ["LED"], "Сочи": ["AER"],
+      "Краснодар": ["KRR"], "Казань": ["KZN"], "Симферополь": ["SIP"],
+      "Барнаул": ["BAX"], "Новосибирск": ["OVB"], "Екатеринбург": ["SVX"],
+      "Калининград": ["KGD"], "Самара": ["KUF"], "Уфа": ["UFA"],
+      "Волгоград": ["VOG"], "Пермь": ["PEE"], "Минеральные Воды": ["MRV"],
+      "Архангельск": ["ARH"], "Мурманск": ["MMK"], "Челябинск": ["CEK"],
+      "Тюмень": ["TJM"], "Красноярск": ["KJA"], "Иркутск": ["IKT"],
+      "Владивосток": ["VVO"], "Хабаровск": ["KHV"], "Стамбул": ["IST"],
+      "Минск": ["MSQ"], "Баку": ["GYD"], "Ереван": ["EVN"],
+      "Дубай": ["DXB"], "Анталья": ["AYT"], "Тбилиси": ["TBS"],
+      "Алматы": ["ALA"], "Астана": ["NQZ"], "Ташкент": ["TAS"],
+      "Самарканд": ["SKD"], "Бишкек": ["FRU"], "Душанбе": ["DYU"],
+      "Прага": ["PRG"], "Берлин": ["BER"], "Мюнхен": ["MUC"],
+      "Стамбул (Сабиха)": ["SAW"], "Вена": ["VIE"], "Рим": ["FCO"],
+      "Милан": ["MXP"], "Париж": ["CDG"], "Ницца": ["NCE"],
+      "Лондон": ["LHR"], "Барселона": ["BCN"], "Хургада": ["HRG"],
+      "Пхукет": ["HKT"], "Бангкок": ["BKK"], "Сеул": ["ICN"],
+      "Токио": ["NRT"], "Пекин": ["PEK"], "Нью-Йорк": ["JFK"],
+    };
+    const IATA_NAMES = {};
+    Object.keys(CITIES).forEach(name => { IATA_NAMES[CITIES[name][0]] = name; });
 
     const MONTHS_RU = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+    const MONTHS_SHORT = ["Янв","Фев","Мар","Апр","Май","Июн","Июл","Авг","Сен","Окт","Ноя","Дек"];
+    const WEEKDAYS = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 
-    let route = null;
-    let selectedMonth = null;
+    // Для "по названию" храним выбранное название и код
+    let useName = false;           // режим ввода
+    let routeName = { origin: null, dest: null };  // выбранные названия
+    let originCode = null, destCode = null;        // разрешённые IATA
+    let selectedDate = null;       // "YYYY-MM-DD"
+    let calYear, calMonth;
 
     const step1 = document.getElementById('step1');
     const step2 = document.getElementById('step2');
@@ -138,87 +319,188 @@
     const err = document.getElementById('err');
     const btn = document.getElementById('btn');
 
-    function validateCustomRoute() {
-      const o = originEl.value.trim().toUpperCase();
-      const d = destEl.value.trim().toUpperCase();
-      const ok = /^[A-Z]{3}$/.test(o) && /^[A-Z]{3}$/.test(d);
-      if (!ok) {
-        err.textContent = 'Введите 3-буквенные коды городов (например LED, MOW).';
-        err.style.display = 'block';
-        btn.disabled = true;
-        return false;
-      }
-      err.style.display = 'none';
-      btn.disabled = false;
-      return true;
+    // ---- Переключатель ----
+    document.getElementById('optCode').addEventListener('click', () => setMode(false));
+    document.getElementById('optName').addEventListener('click', () => setMode(true));
+    function setMode(name) {
+      useName = name;
+      document.getElementById('optCode').classList.toggle('active', !name);
+      document.getElementById('optName').classList.toggle('active', name);
+      originEl.readOnly = !name;   // в режиме "по коду" - свободный ввод
+      destEl.readOnly = !name;
+      originEl.placeholder = name ? 'Начните вводить город' : 'Откуда (LED)';
+      destEl.placeholder = name ? 'Начните вводить город' : 'Куда (MOW)';
+      originEl.value = ''; destEl.value = '';
+      originCode = null; destCode = null;
+      document.getElementById('suggOrigin').classList.remove('visible');
+      document.getElementById('suggDest').classList.remove('visible');
+      checkValid();
     }
-    [originEl, destEl].forEach(el => el.addEventListener('input', validateCustomRoute));
 
-    function showStep1() {
-      step1.style.display = 'block';
-      step2.style.display = 'none';
-      btn.textContent = 'Далее';
-      btn.disabled = true;
-      validateCustomRoute();
+    function checkValid() {
+      const ok = originCode && destCode && originCode !== destCode;
+      if (step1.style.display !== 'none') {
+        if (ok) { err.style.display = 'none'; btn.disabled = false; }
+        else { err.textContent = 'Укажите корректные пункты отправления и назначения (разные).'; err.style.display = 'block'; btn.disabled = true; }
+      }
+    }
+
+    originEl.addEventListener('focus', () => { activeField = 'origin'; });
+    destEl.addEventListener('focus', () => { activeField = 'dest'; });
+
+    // ---- Совместные обработчики ввода для двух режимов ----
+    // Один общий обработчик на поле: если по коду - фильтруем до 3 букв,
+    // если по названию - показываем подсказки.
+    function bindField(input, listEl, key) {
+      input.addEventListener('input', () => {
+        if (useName) {
+          // режим названия: показать подсказки
+          const q = input.value.trim().toLowerCase();
+          listEl.innerHTML = '';
+          const items = [];
+          if (q) for (const name in CITIES) {
+            if (name.toLowerCase().includes(q)) items.push(name);
+          }
+          items.sort();
+          if (!items.length) { listEl.classList.remove('visible'); return; }
+          items.slice(0, 8).forEach(name => {
+            const it = document.createElement('div');
+            it.className = 'sugg-item';
+            it.innerHTML = `${name}<span class="iata">${CITIES[name][0]}</span>`;
+            it.addEventListener('click', () => {
+              input.value = name;
+              if (key === 'origin') originCode = CITIES[name][0];
+              else destCode = CITIES[name][0];
+              listEl.classList.remove('visible');
+              checkValid();
+            });
+            listEl.appendChild(it);
+          });
+          listEl.classList.add('visible');
+        } else {
+          // режим кода
+          const v = input.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 3);
+          input.value = v;
+          if (key === 'origin') originCode = v.length === 3 ? v : null;
+          else destCode = v.length === 3 ? v : null;
+          checkValid();
+        }
+        // сброс кода при изменении текста в любом режиме
+        if (key === 'origin' && !useName) {} // уже сделано выше
+      });
+    }
+    bindField(originEl, document.getElementById('suggOrigin'), 'origin');
+    bindField(destEl, document.getElementById('suggDest'), 'dest');
+
+    // ---- Шаг 2: календарь ----
+    function renderYearSelect() {
+      const sel = document.getElementById('yearSelect');
+      sel.innerHTML = '';
+      for (let y = new Date().getFullYear(); y <= new Date().getFullYear() + 4; y++) {
+        const o = document.createElement('option');
+        o.value = y; o.textContent = y;
+        sel.appendChild(o);
+      }
+      sel.value = calYear;
+    }
+    function todayStr() {
+      const t = new Date();
+      return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+    }
+    function renderCalendar() {
+      renderYearSelect();
+      document.getElementById('yearSelect').value = calYear;
+      // month tabs
+      const tabs = document.getElementById('monthTabs');
+      tabs.innerHTML = '';
+      MONTHS_SHORT.forEach((mn, i) => {
+        const b = document.createElement('button');
+        b.textContent = mn;
+        b.style.cssText = 'background:'+(calMonth===i?'rgba(255,255,255,.3)':'rgba(255,255,255,.12)')+';border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;flex-shrink:0;font-weight:600;';
+        b.addEventListener('click', () => { calMonth = i; renderCalendar(); });
+        tabs.appendChild(b);
+      });
+      document.getElementById('calTitle').textContent = `${calYear}`;
+
+      const first = new Date(calYear, calMonth, 1);
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const startDow = (first.getDay() + 6) % 7; // Пн=0
+      const today = todayStr();
+
+      // weekday header
+      document.getElementById('weekdays').innerHTML = WEEKDAYS.map(w => `<div>${w}</div>`).join('');
+
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < startDow; i++) {
+        const d = document.createElement('div');
+        d.className = 'day inactive';
+        grid.appendChild(d);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'day';
+        const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        cell.textContent = day;
+        if (ds < today) cell.classList.add('inactive');
+        if (ds === today) cell.classList.add('today');
+        if (ds === selectedDate) cell.classList.add('selected');
+        if (ds >= today) {
+          cell.addEventListener('click', () => {
+            selectedDate = ds;
+            const all = document.querySelectorAll('#grid .day');
+            all.forEach(c => c.classList.remove('selected'));
+            cell.classList.add('selected');
+            btn.textContent = 'Отслеживать';
+            btn.disabled = false;
+          });
+        } else {
+          cell.classList.add('inactive');
+        }
+        grid.appendChild(cell);
+      }
     }
 
     function goStep2() {
       step1.style.display = 'none';
       step2.style.display = 'block';
-      document.getElementById('routeLine').textContent = `${route.origin} → ${route.destination}`;
-      document.getElementById('routeMeta').textContent = `${route.origin} → ${route.destination}`;
-      selectedMonth = null;
+      document.getElementById('routeLine').textContent = `${originCode} → ${destCode}`;
+      const oname = IATA_NAMES[originCode] || originCode;
+      const dname = IATA_NAMES[destCode] || destCode;
+      document.getElementById('routeMeta').textContent = `${oname} → ${dname}`;
+      selectedDate = null;
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
       btn.textContent = 'Выберите дату';
       btn.disabled = true;
-      renderMonths();
+      renderCalendar();
     }
 
-    function nextMonths(n) {
-      const list = [];
-      const now = new Date();
-      for (let i = 0; i < n; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-        list.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-      }
-      return list;
-    }
+    document.getElementById('prevYear').addEventListener('click', () => { calYear--; renderCalendar(); });
+    document.getElementById('nextYear').addEventListener('click', () => { calYear++; renderCalendar(); });
+    document.getElementById('yearSelect').addEventListener('change', (e) => { calYear = Number(e.target.value); renderCalendar(); });
 
-    function renderMonths() {
-      const monthsEl = document.getElementById('months');
-      monthsEl.innerHTML = '';
-      nextMonths(6).forEach((value, i) => {
-        const y = Number(value.slice(0, 4));
-        const mo = Number(value.slice(5, 7)) - 1;
-        const label = i === 0 ? `Текущий месяц — ${MONTHS_RU[mo]} ${y}` : `${MONTHS_RU[mo]} ${y}`;
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `<div class="main">${label}</div><div class="check">✓</div>`;
-        card.addEventListener('click', () => {
-          selectedMonth = value;
-          const all = document.querySelectorAll('#months .card');
-          all.forEach(c => c.classList.remove('selected'));
-          card.classList.add('selected');
-          btn.disabled = false;
-          btn.textContent = 'Отслеживать';
-        });
-        monthsEl.appendChild(card);
-      });
-    }
+    document.getElementById('btnChange').addEventListener('click', () => {
+      step1.style.display = 'block';
+      step2.style.display = 'none';
+      btn.textContent = 'Далее';
+      checkValid();
+    });
 
+    // ---- Отправка ----
     btn.addEventListener('click', () => {
-      if (step1.style.display !== 'none') {
-        if (!validateCustomRoute()) return;
-        const o = originEl.value.trim().toUpperCase();
-        const d = destEl.value.trim().toUpperCase();
-        route = { origin: o, destination: d };
-        goStep2();
+      const onStep1 = step1.style.display !== 'none';
+      if (onStep1) {
+        checkValid();
+        if (!btn.disabled) goStep2();
         return;
       }
-      if (!selectedMonth) { btn.disabled = true; return; }
+      if (!selectedDate) { btn.disabled = true; return; }
       const payload = {
-        origin: route.origin,
-        destination: route.destination,
-        departure: selectedMonth,
+        origin: originCode,
+        destination: destCode,
+        departure: selectedDate,
       };
       if (tg) {
         tg.HapticFeedback?.notificationOccurred('success');
@@ -228,12 +510,9 @@
       }
     });
 
-    document.getElementById('btnChange').addEventListener('click', () => {
-      showStep1();
-    });
-
+    // init
+    setMode(false);   // по умолчанию - ввод по коду
     tg?.ready();
-    validateCustomRoute();
   </script>
 </body>
 </html>
