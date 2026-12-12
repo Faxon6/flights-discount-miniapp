@@ -21,46 +21,44 @@
       --input-bg: rgba(255,255,255,.10);
       --sugg-bg: rgba(24,26,38,.82);
       --sugg-border: rgba(255,255,255,.22);
-      --panel-bg: rgba(16,18,30,.55);
-      --btn-txt: #fff;
-      --btn-grad: linear-gradient(135deg, rgba(88,101,242,.92), rgba(56,189,248,.92));
-      --btn-border: rgba(255,255,255,.35);
-      --fg-a: rgba(88,101,242,.60);
-      --fg-b: rgba(56,189,248,.50);
-      --fg-c: rgba(168,85,247,.50);
-      --fg-d: rgba(236,72,153,.45);
-      --hdr: #12141f;
+      --panel-bg: rgba(14,14,16,.55);
+      --btn-txt: #000;
+      --btn-grad: linear-gradient(135deg, #ffffff, #e6e6e6);
+      --btn-border: rgba(255,255,255,.85);
+      --fg-a: rgba(255,255,255,.12);
+      --fg-b: rgba(0,0,0,.45);
+      --hdr: #101012;
       --day-hi: rgba(255,255,255,.12);
       --day-sel: rgba(255,255,255,.30);
       --err: #ff7b92;
       --scroll-thumb: rgba(255,255,255,.25);
+      --accent-invert: #ffffff;
     }
     html[data-theme="light"] {
-      --txt: #1f2430;
-      --txt-dim: rgba(31,36,48,.75);
-      --muted: rgba(31,36,48,.5);
-      --glass-bg: rgba(255,255,255,.42);
-      --glass-bg-hi: rgba(255,255,255,.62);
-      --glass-border: rgba(255,255,255,.65);
-      --glass-border-hi: rgba(255,255,255,.95);
+      --txt: #1a1a1a;
+      --txt-dim: rgba(20,20,22,.75);
+      --muted: rgba(20,20,22,.5);
+      --glass-bg: rgba(255,255,255,.50);
+      --glass-bg-hi: rgba(255,255,255,.75);
+      --glass-border: rgba(0,0,0,.16);
+      --glass-border-hi: rgba(0,0,0,.42);
       --glass-blur: blur(22px) saturate(170%);
-      --shadow: 0 8px 30px rgba(60,80,120,.22);
-      --input-bg: rgba(255,255,255,.50);
-      --sugg-bg: rgba(255,255,255,.90);
-      --sugg-border: rgba(255,255,255,.7);
-      --panel-bg: rgba(255,255,255,.60);
+      --shadow: 0 8px 30px rgba(20,20,25,.18);
+      --input-bg: rgba(255,255,255,.60);
+      --sugg-bg: rgba(255,255,255,.95);
+      --sugg-border: rgba(0,0,0,.14);
+      --panel-bg: rgba(255,255,255,.72);
       --btn-txt: #fff;
-      --btn-grad: linear-gradient(135deg, #4a5cf0, #22a3e5);
-      --btn-border: rgba(255,255,255,.6);
-      --fg-a: rgba(74,92,240,.50);
-      --fg-b: rgba(34,163,229,.40);
-      --fg-c: rgba(150,70,220,.40);
-      --fg-d: rgba(219,80,150,.38);
-      --hdr: #dfe6ff;
-      --day-hi: rgba(0,0,0,.04);
-      --day-sel: rgba(0,0,0,.10);
+      --btn-grad: linear-gradient(135deg, #1a1a1a, #3a3a3a);
+      --btn-border: rgba(0,0,0,.2);
+      --fg-a: rgba(0,0,0,.06);
+      --fg-b: rgba(255,255,255,.5);
+      --hdr: #ffffff;
+      --day-hi: rgba(0,0,0,.05);
+      --day-sel: rgba(0,0,0,.13);
       --err: #d43452;
-      --scroll-thumb: rgba(0,0,0,.25);
+      --scroll-thumb: rgba(0,0,0,.3);
+      --accent-invert: #000000;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body { height: 100%; }
@@ -71,23 +69,14 @@
       overflow-x: hidden;
       position: relative;
     }
-    /* Liquid glass фон: градиентные цветовые пятна */
+    /* Liquid glass фон: нейтральные тона тона */
     .bg {
       position: fixed;
       inset: 0;
       z-index: -2;
-      background:
-        radial-gradient(circle at 15% 20%, var(--fg-a), transparent 40%),
-        radial-gradient(circle at 85% 15%, var(--fg-b), transparent 42%),
-        radial-gradient(circle at 70% 85%, var(--fg-c), transparent 45%),
-        radial-gradient(circle at 20% 80%, var(--fg-d), transparent 42%);
+      background: radial-gradient(circle at 50% 35%, var(--fg-a), transparent 55%);
       filter: blur(10px);
-      animation: drift 18s ease-in-out infinite alternate;
       transform: scale(1.3);
-    }
-    @keyframes drift {
-      0% { filter: blur(10px) hue-rotate(0deg); }
-      100% { filter: blur(14px) hue-rotate(20deg); }
     }
     .bg::after {
       content: "";
